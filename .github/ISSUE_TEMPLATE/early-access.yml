@@ -1,0 +1,45 @@
+name: Early access request
+description: Ask for Container Watchdog early access.
+title: "Early access: "
+labels: ["early-access"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest! Tell us a little about your setup so we can make sure Container Watchdog fits.
+        **Please don't post keys, passwords or private addresses here; this page is public.**
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options: ["Windows 11", "Windows 10", "Other / not Windows"]
+    validations:
+      required: true
+  - type: input
+    id: containers
+    attributes:
+      label: Roughly how many containers do you run?
+      placeholder: "e.g. 25 containers in 6 stacks"
+  - type: checkboxes
+    id: tools
+    attributes:
+      label: What manages your stacks?
+      options:
+        - label: Portainer
+        - label: Docker Compose files
+        - label: docker run / other
+  - type: textarea
+    id: apps
+    attributes:
+      label: Which apps do you self-host?
+      placeholder: "e.g. n8n, WordPress, Postgres, Grafana, Ollama"
+  - type: textarea
+    id: pain
+    attributes:
+      label: What goes wrong today?
+      description: The problem you'd most like Container Watchdog to solve.
+  - type: input
+    id: contact
+    attributes:
+      label: How should we reach you? (optional)
+      description: Leave blank to be contacted through this issue.

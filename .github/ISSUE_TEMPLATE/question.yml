@@ -1,0 +1,11 @@
+name: Question
+description: Ask a question about Container Watchdog.
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Please don't post keys, passwords or private addresses; this page is public.
+    validations:
+      required: true
