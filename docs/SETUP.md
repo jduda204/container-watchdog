@@ -117,6 +117,15 @@ the container's name you may see:
 Row buttons: **Start / Restart / Stop**, **ignore**, **must run** and **auto** (automatic updates). Stack rows have
 **Start / Restart / Stop stack** (databases first, apps after) and **ignore stack**.
 
+When something is wrong, a red **Restart all with problems** button appears in the status box at the top. It restarts
+every container that is down or unhealthy, in all stacks, with databases first. A stack with problems also gets its own
+**Restart N with problems** button, which touches only the broken containers in that stack. Neither asks for
+confirmation. Ignored containers and stacks are skipped.
+
+Actions that are hard to undo (Stop, Pause, the reboot switch, turning dry run off, installing or restarting the
+watchdog) ask "Are you sure?" first. To turn all of those pop-ups off, go to **Settings → General** and switch off
+**Ask "Are you sure?" before risky actions**, then press **Save**. Switch it back on at any time.
+
 **Recent events** at the bottom is the full history, and you can filter it by level, type or text.
 
 ## 5. Error monitoring in every container
@@ -218,6 +227,20 @@ instead of it being applied. This works for images that carry a version label.
 - **⇧ Update available** on a container: updates just that container now.
 
 Besides the nightly run, a read-only check runs daily, and right after the watchdog starts, so the badges stay current.
+
+**Update activity panel.** While an update or check runs, the dashboard shows an **Update activity** panel above the
+stacks. It has a progress bar and one row per stack with its status: *Queued*, *Checking*, *Saving previous image*,
+*Pulling image*, *Redeploying*, *Health check*, *Stability check* or *Rolling back*. Once the stack is finished, the row
+shows the result: *Updated*, *Up to date*, *Update available*, *Held*, *Rolled back* or *Failed*.
+
+The **current step** column says exactly what it's doing or waiting for, for example "waiting: shop-wordpress-1:
+starting" or "must stay stable 90 s (52 s left)". Click **N steps** to see the stack's full history with times. The
+panel refreshes every 3 seconds during a run and stays visible for a day afterwards: press **Hide** to close it.
+Up-to-date stacks are hidden unless you tick **show up-to-date stacks**. Runs started from the command line show
+here too.
+
+While a container is being updated, its **⇧ Update available** button changes to **⟳ Updating…**, and its stack row
+shows **⟳ Updating N…**.
 
 **Stacks the watchdog can't redeploy:** Portainer Git stacks, and standalone containers started with `docker run`.
 New images for these are reported, so you can update them by hand.
