@@ -24,7 +24,7 @@ The installer:
 - creates `config.yaml` and `secrets.env` (readable only by you, SYSTEM and Administrators)
 - runs a one-cycle self-test
 - adds desktop shortcuts: **Dashboard**, **Pause 30 min**, **Pause**, **Resume**
-- opens the dashboard at **http://127.0.0.1:8787**
+- opens the dashboard at **http://127.0.0.1:8787**, where you create your login before the setup wizard
 
 ## 2. The setup wizard
 

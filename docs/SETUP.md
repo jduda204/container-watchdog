@@ -7,7 +7,9 @@ anywhere: new ones are picked up within a minute. For every container it:
 - **reads its new log lines** for errors and alerts you, or repairs the app when it's a start-order problem
 - **repairs apps in the right order**: databases and caches first, then the apps, then their workers
 - **keeps images up to date**, if you want it to, with a health check and automatic rollback
-- **tells you what happened** by email and/or Telegram, and shows it all on a local dashboard
+- **tells you what happened** by email and/or Telegram, and shows it all on a dashboard with its own login, on this PC
+  or, if you turn it on, from anywhere over HTTPS
+- **asks your AI assistant**, if you connect one, what's wrong and how to fix it, and fixes it with one click
 
 Contents:
 
@@ -25,6 +27,8 @@ Contents:
 12. [Try it safely with the test stack](#12-try-it-safely-with-the-test-stack)
 13. [Troubleshooting](#13-troubleshooting)
 14. [Advanced: custom error patterns and dependencies](#14-advanced-custom-error-patterns-and-dependencies)
+15. [Your login, and access from other computers (HTTPS)](#15-your-login-and-access-from-other-computers-https)
+16. [AI assistant](#16-ai-assistant)
 
 ---
 
@@ -51,7 +55,11 @@ The installer:
 
 ## 2. The setup wizard
 
-The first time you open the dashboard, the wizard starts. You can run it again later from **Settings**.
+The first time you open the dashboard, you **create your login**: a username and a password (at least 8 characters),
+and an email address for password resets. Tick **Also let Portainer administrators sign in** if you'd rather use your
+Portainer account. The login can only be created on the watchdog PC itself. See [section 15](#15-your-login-and-access-from-other-computers-https).
+
+Then the wizard starts. You can run it again later from **Settings**.
 
 1. **Your containers.** Everything the watchdog found, grouped by stack, and which apps it recognised. Recognised apps
    get tuned health checks, error patterns and update schedules. Everything else gets safe defaults and is monitored
@@ -204,6 +212,17 @@ the watchdog repairs the whole chain in order:
 
 Every step goes to `data\logs\repairs.log`. All of this is adjustable under **Settings → Automatic repair**.
 
+**Repair now.** Every container with a log finding or a problem has a **Repair now** button, on the **Stacks** page and
+in the **Needs repair** card on the dashboard. It starts the same ordered repair straight away: no waiting for the next
+check, the cooldown or the attempt limits. It also runs when automatic repair is off, in report-only mode or paused,
+like the manual Restart button. Manual repairs don't count against the automatic limits. While it runs, progress is
+checked every 5 seconds and shows in **Repairs & updates** and **Events**.
+
+**Needs repair and Log checks.** The **Needs repair** card lists what is wrong right now, with the buttons. The **Log
+checks** card is the history. When a repair is confirmed (the repair's own check passed, or the check after an AI fix),
+the problem leaves **Needs repair**, its history entry is marked **✓ repaired**, and **Repair now** refuses to repair it
+again until a new problem is found in its logs.
+
 **Ordinary stops.** A container that simply stops or crash-loops is started again after 3 failed checks, with at most 3
 attempts per hour. After that you get **Giving up**, and it waits for you. A port conflict is explained in the alert
 instead of retried forever.
@@ -253,6 +272,19 @@ here too.
 While a container is being updated, its **⇧ Update available** button changes to **⟳ Updating…**, and its stack row
 shows **⟳ Updating N…**.
 
+**Images shared by several stacks.** When two stacks use the same image tag (for example `mariadb:10.11`), updating
+one stack moves the tag for both. A container that isn't recreated keeps running the old image, and Docker and Portainer
+then show its image as a bare id like `e5fe75b2b9de` instead of its name. So the watchdog updates a shared tag only when
+**every** container that uses it may be updated in that run, and then redeploys all of those stacks together. If one of
+them is set to *Off* (databases are, by default) or *Report only*, the update is **held** and the alert names the
+container in the way. Give every container that uses the image the same policy and run the update again.
+
+**Dangling images.** Updates leave the old image behind without a name (`<none>`). The **Dangling images** card in
+**Settings → Image updates** lists them and has a **Prune dangling images now** button. Turn on **Prune dangling images
+after updates** to clean up automatically after each update run (not while report only is on). Only images with no
+name that no container uses, running or stopped, are deleted (`docker image prune` without `--all`). The
+`-wd-rollback` images keep their name, so they are never removed. Pruning never runs while an update or a repair is working.
+
 **Stacks the watchdog can't redeploy:** Portainer Git stacks, and standalone containers started with `docker run`.
 New images for these are reported, so you can update them by hand.
 
@@ -292,7 +324,10 @@ back. An optional daily summary can be switched on under **Settings → Alerts &
   **Start**. (A container stopped some other way is started again; tick **ignore** if you want it left alone.)
 - **One-shot containers.** Setup or init containers that exit with code 0 are normal. Names like `*-init` are recognised;
   for others, add the Docker label `watchdog.oneshot=true`.
-- **Must run.** Tick **must run** for containers you always want. You're alerted if one disappears, even if it was removed.
+- **Must run.** Stopped, crashed and unhealthy containers are always caught. **Must run** adds an alert when a container
+  **disappears** (removed, or lost in a failed redeploy), and treats "created but never started" as a problem. Tick it
+  for your main apps and what they depend on (databases, Redis, Temporal). Leave it off for one-shot/init containers,
+  test containers, and anything you're about to delete.
 - **Reboot on network failure.** Off by default. When on, Windows is rebooted only if all of these are true:
   - the network has been down for 10+ minutes across several independent targets
   - resetting the network adapter and restarting Docker didn't help
@@ -316,13 +351,17 @@ keep running.
 
 ## 11. Safety guarantees
 
-- **Never deletes anything.** No removing containers, volumes, images or networks, and no `prune`. The previous image is
-  always kept.
+- **Never deletes anything you use.** No removing containers, volumes, tagged images or networks. The previous image is
+  always kept. The one exception is pruning *dangling* images (no name, used by no container), and only when you press
+  the button or turn that option on.
 - **Logs before acting.** Every action is logged with its reason *before* it happens.
 - **Limits on every automatic action:** retry caps, cooldowns, and "giving up" alerts instead of loops.
-- **This PC only.** The dashboard listens only on this PC (`127.0.0.1`), rejects requests addressed to other names, and
-  blocks cross-site requests. For remote access, set a **Dashboard password** under **Settings → Alerts & connections**
-  and put the dashboard behind your own HTTPS reverse proxy.
+- **Always a login.** Every page needs your login, on this PC too. Passwords are stored only as a salted hash, wrong
+  passwords are slowed down, and cross-site requests are blocked.
+- **This PC unless you say otherwise.** The plain `http://127.0.0.1` address only works on this PC. Other computers
+  can only connect through the HTTPS listener, and only after you turn it on ([section 15](#15-your-login-and-access-from-other-computers-https)).
+- **AI never acts on its own.** It only suggests; you press the button. Only restart, start, ordered repair and restart
+  stack are possible, never deleting anything.
 - **Secrets stay secret.** Passwords and tokens are removed from log lines before they appear in an alert, an event or
   the dashboard's log viewer.
 
@@ -378,6 +417,10 @@ docker compose -f tools\test-stack\docker-compose.yml down
 | Updates are found but not applied | Check the container is *Automatic* and today is one of its days, and that **Updates: report only** is off. Or use **Update all images now**. |
 | A container keeps getting restarted | Tick **ignore**, or stop it from the dashboard. |
 | Too many error alerts from one app | Tick **ignore** for it, raise **Error burst** under **Settings → Log checks**, or switch a pattern off ([section 14](#14-advanced-custom-error-patterns-and-dependencies)). |
+| Forgot the password | On the sign-in page: **Forgot your password?** emails a code (needs email set up). Or, on the watchdog PC, run `ContainerWatchdog.exe --reset-login` in the install folder and create a new login. |
+| Browser warns about the certificate (HTTPS) | Normal with the self-signed certificate. Use your own certificate, or Cloudflare Tunnel / a reverse proxy ([section 15](#15-your-login-and-access-from-other-computers-https)). |
+| HTTPS address doesn't open from outside | Check **Settings → Account & access** says *running*, forward the port on your router, and restart the watchdog after changing ports. |
+| "Ask AI" times out | Local models on a PC without a graphics card are slow: pick a smaller model, raise **Wait for an answer**, or use a cloud AI. |
 | Something odd happened | **Recent events** on the dashboard, `data\logs\watchdog.log` and `data\logs\repairs.log` have the full story. |
 
 ## 14. Advanced: custom error patterns and dependencies
@@ -420,3 +463,82 @@ services:
 ```
 
 Container names can use wildcards, for example `my-stack-*`. Anything set here wins over the built-in app profiles.
+
+## 15. Your login, and access from other computers (HTTPS)
+
+**Your login.** Created the first time you open the dashboard. Change the username, password or reset email under
+**Settings → Account & access** (you need your current password). Changing the password signs out every other browser;
+**Sign out everywhere** does that for all of them. **Sign out** is at the bottom of the left menu.
+
+**Portainer accounts.** Tick **Also let Portainer administrators sign in** and anyone who is an *administrator* in your
+Portainer can sign in with their Portainer username and password. Other Portainer users are refused. Your own login
+keeps working too, also when Portainer is down.
+
+**Forgot the password.** On the sign-in page, **Forgot your password?** emails a one-time code to the address saved
+with the login. It works for 15 minutes and for 5 tries. This needs email (Resend) set up under **Settings → Alerts &
+connections**. Without email, run `ContainerWatchdog.exe --reset-login` on the watchdog PC; the next visit creates a new
+login.
+
+**Ports.** Under **Settings → Account & access**:
+
+| Setting | Default | What it is |
+|---|---|---|
+| **Dashboard port on this PC** | 8787 | `http://127.0.0.1:<port>`, only on this PC. The desktop shortcut still points at 8787. |
+| **HTTPS port** | 8443 | Used when access from other computers is on. |
+
+Port changes take effect after **Restart watchdog** (Settings → About & updates).
+
+**Access from other computers and the internet.** Tick **Allow access from other computers and the internet (HTTPS)**,
+save, then press **Restart watchdog**. The watchdog then:
+
+- listens with HTTPS on the HTTPS port, on every network interface
+- adds a Windows Firewall rule for that port (removed again when you turn it off)
+- sends secure cookies only, and tells browsers to keep using HTTPS
+
+It never starts without a login, and the first login can never be created over the network.
+
+**The certificate.** Choose one:
+
+1. **Self-signed** (default). Leave the certificate fields empty. Works straight away, but browsers warn once ("not
+   private"). Fine on your own network.
+2. **Your own certificate.** Put the full paths of the certificate (PEM, full chain) and its key in **Certificate file**
+   and **Certificate key file**.
+3. **Cloudflare Tunnel or a reverse proxy** (recommended for the internet). Point Cloudflare Tunnel, Nginx Proxy Manager,
+   Caddy or Traefik at `https://<this PC>:<HTTPS port>`, and tell it not to check the certificate. It gives your public
+   address a trusted certificate, and with a tunnel you don't need to open a port on your router. Put that address in
+   **Public address**.
+
+For the internet without a tunnel: forward the HTTPS port on your router to this PC. Use a strong password: anyone who
+finds the address can try to sign in (wrong passwords are slowed down to one try per 15 minutes at most).
+
+## 16. AI assistant
+
+Connect one or more services that speak the **OpenAI API**: OpenAI, OpenRouter, Google Gemini, Anthropic, Groq,
+Mistral, DeepSeek, xAI, Together, or a model on your own PC or network with **Ollama**, **LM Studio**, or any other
+OpenAI-compatible server (Custom). Under **Settings → AI assistant**:
+
+1. Press **+ Add AI provider**.
+2. Pick the **Provider**. Name and Base URL are filled in for you; change them if your server is elsewhere, for example
+   `http://192.168.1.100:11434/v1` for Ollama on another PC. For Ollama and LM Studio, `/v1` is added if you leave it off.
+3. Paste the **API key** if the service needs one. It's saved in `secrets.env` and never shown again; when editing,
+   leave it blank to keep the saved key.
+4. Press **Load models** and choose the **Model** from the list the service reports, or type a model name.
+5. Press **Save**, then **Test** on the provider's row.
+
+**Several providers.** Ask AI tries the enabled providers from top to bottom. When one doesn't answer (offline, out of
+credits, too slow), the next one is the fallback, and the answer says which provider replied. Use the arrows to change
+the order, the **Enabled** switch to skip one for a while, and **Disconnect** to remove it and its key. **Log lines sent
+per question** and **Wait for an answer** apply to all providers.
+
+Then every container with a problem gets an **Ask AI** button. The AI reads:
+
+- the container's state, health and restarts
+- what it depends on and their state
+- recent watchdog events about it
+- its last log lines (150 by default), with passwords, tokens and keys removed
+
+It answers with the likely cause, up to three fixes and anything you have to do by hand. Each fix is a button:
+**Restart**, **Start**, **Repair** (the ordered repair) or **Restart stack**. Nothing happens until you press one, and
+nothing else is possible: the AI can never delete or change anything. Use Ollama or LM Studio to keep your logs on this
+PC. A local model without a graphics card can take a few minutes to answer; **Wait for an answer** sets how long the
+watchdog waits.

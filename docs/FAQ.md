@@ -13,8 +13,9 @@ that isn't updating: restarts, log checks, ordered repairs, network recovery, al
 
 ### Will it ever delete my data?
 No. It can start, restart and stop containers, pull and tag images, and redeploy a stack. It never removes
-containers, volumes, images or networks, and never runs `prune`. The image you were running is always kept so you
-can go back.
+containers, volumes, tagged images or networks. The image you were running is always kept so you can go back.
+The one cleanup it offers is pruning *dangling* images (no name, used by no container, left behind by updates), and
+only when you press **Prune dangling images now** or turn on **Prune dangling images after updates**.
 
 ### Will it update my database and break it?
 Not unless you ask it to. Databases and caches are recognised automatically and set to **Off**: they're never
@@ -41,8 +42,19 @@ Portainer's API so Portainer stays in charge. Plain Docker Compose stacks are re
 Everything else works without Portainer.
 
 ### Is the dashboard exposed to my network?
-No. It listens on `127.0.0.1`, this PC only, and refuses to bind to all interfaces. If you want remote access, set a
-dashboard password and put it behind your own HTTPS reverse proxy.
+Not unless you turn it on. Out of the box it listens on `127.0.0.1`, this PC only, and every page needs your login.
+For access from other computers or the internet, switch on the HTTPS listener under **Settings → Account & access**
+(own certificate, a self-signed one, or Cloudflare Tunnel / a reverse proxy in front). It never starts without a login,
+and the ports are yours to choose.
+
+### Can I sign in with my Portainer account?
+Yes, if you tick it: Portainer administrators can then sign in with their Portainer username and password. Your own
+login keeps working when Portainer is down. A forgotten password is reset with a code sent by email.
+
+### Does it work with an AI?
+Yes, optionally. Connect any OpenAI-compatible service (OpenAI, OpenRouter, or Ollama / LM Studio on your own PC) and
+containers with a problem get an **Ask AI** button. It reads the logs, with passwords and keys removed, and suggests a
+fix you apply with one click. It never acts on its own and can only restart, start or repair.
 
 ### Linux or macOS?
 Container Watchdog is built for **Windows with Docker Desktop**, including Windows-specific recovery such as resetting

@@ -12,7 +12,7 @@ rollback, and tells you what happened by email or Telegram.
 ![Docker Desktop](https://img.shields.io/badge/Docker-Desktop-2496ED?logo=docker&logoColor=white)
 ![Portainer](https://img.shields.io/badge/Portainer-stacks-13BEF9?logo=portainer&logoColor=white)
 ![No Python needed](https://img.shields.io/badge/install-one%20click-2ea44f)
-![Version 2.0](https://img.shields.io/badge/version-2.0-blue)
+![Version 2.1](https://img.shields.io/badge/version-2.1-blue)
 
 [**Request early access**](../../issues/new?template=early-access.yml) · [See it in action](#see-it-in-action) · [How it works](#how-it-works) · [User guide](docs/SETUP.md) · [FAQ](docs/FAQ.md)
 
@@ -46,6 +46,8 @@ right order and hope. **Container Watchdog does those steps for you, safely, and
 | 🎛️ **You decide what updates** | One switch per container: *Automatic*, *Report only* or *Off*. Pick the days, and hold major versions until you're ready. Databases are never touched unless you say so. |
 | 🔔 **Tells you what happened** | Email and Telegram alerts for problems, repairs, updates and rollbacks, with no repeats and a reminder while something stays down. Alerts are queued if the internet is down. |
 | 🌐 **Survives network outages** | Detects a real outage across several targets, resets the network adapter, then restarts Docker. Optionally it reboots, under strict rules, and only if you switch that on. |
+| 🛠️ **Repair now, or ask the AI** | A **Repair now** button on every container with a problem runs the ordered repair straight away. Connect an OpenAI-compatible AI (OpenAI, Ollama, LM Studio) and **Ask AI** explains what's wrong and suggests a one-click fix. |
+| 🔐 **Your login, from anywhere** | Every page needs your login (or your Portainer administrator account). Reset a forgotten password by email. Turn on HTTPS to reach the dashboard from your phone or another PC, on ports you choose. |
 | 🖥️ **A dashboard, not a config file** | A clean local dashboard shows every stack at a glance. Settings, keys, update rules and a setup wizard all work from the browser. No YAML editing required. |
 
 ## See it in action
@@ -89,15 +91,17 @@ MailHog). Everything else gets safe defaults, and its dependencies are read from
 
 Container Watchdog acts on your production containers, so it's careful by design:
 
-- **Never deletes anything.** No `rm`, no `prune`, no volumes, images or networks removed. The previous image is
-  always kept for rollback.
+- **Never deletes anything you use.** No containers, volumes, tagged images or networks removed. The previous image
+  is always kept for rollback. The only cleanup is pruning *dangling* images (no name, used by no container), and only
+  when you press the button or turn that option on.
 - **Starts in report-only mode.** For the first day it tells you what it *would* do, and you switch it on when the
   reports look right. Repairs and updates each have their own switch.
 - **Hard limits.** Retry caps per container, cooldowns, and a "giving up" alert instead of endless restart loops.
   Reboots are off by default, and even when on: at most one per 24 hours, only after gentler steps failed.
 - **One pause switch.** Pause for 15 minutes, an hour, or until you resume. While paused it watches and reports
   but changes nothing. Pause from the dashboard or a desktop shortcut.
-- **Private by default.** The dashboard listens on your PC only (`127.0.0.1`). Keys live in a file readable only by
+- **Private by default.** The dashboard needs your login and listens on your PC only (`127.0.0.1`) until you switch on
+  HTTPS access. Keys live in a file readable only by
   you and Administrators, and they're never shown again after saving. Secrets are stripped from log lines before
   any alert.
 - **Every action logged first, with the reason.** The full history is on the dashboard and in plain log files.
@@ -116,7 +120,7 @@ whether or not anyone is signed in.
 
 1. Unzip `ContainerWatchdog-<version>-windows.zip`, for example to `C:\ContainerWatchdog`.
 2. Double-click **Install.cmd** and allow administrator rights.
-3. The dashboard opens at `http://127.0.0.1:8787` with the setup wizard.
+3. The dashboard opens at `http://127.0.0.1:8787`: create your login, then the setup wizard starts.
 
 Updates of the watchdog itself show up as a badge in the dashboard, and you install them with one click from
 **Settings → About and updates**. Your settings, keys and history are always kept. Quick start:
