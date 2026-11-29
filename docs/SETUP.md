@@ -86,6 +86,17 @@ In report-only mode every alert says **DRY RUN**, together with the exact plan. 
 
 <img src="screenshots/dashboard.png" alt="The dashboard" width="800">
 
+The menu on the left has:
+- **Dashboard:** the overall status, the switches, and the Docker, Portainer, network, log check and update cards.
+- **Stacks:** every stack and container with its controls (described below).
+- **Events:** the full history, which you can filter by level, type or text.
+- **Settings:** a submenu with one page per category: Alerts & connections, General, Image updates, Automatic repair,
+  Log checks, Containers, Docker, Portainer & network, and About & updates.
+- **Setup wizard** and **Raw log**.
+
+At the bottom of the menu, pick **Light**, **Dark** or **Auto** (Auto follows your Windows light/dark setting). Each
+browser remembers its own choice.
+
 **Top row:**
 - **Overall status:** everything healthy, or how many containers have problems.
 - **Main switch:** pause and resume the watchdog.
@@ -114,7 +125,7 @@ the container's name you may see:
 | **Log alert: …** (red) | A known problem was found in its logs in the last hour, such as *Disk full*. | Open its recent logs. |
 | **N error lines in the last hour** (yellow) | Error lines were logged, even if no known problem matched. | Open its recent logs. |
 
-Row buttons: **Start / Restart / Stop**, **ignore**, **must run** and **auto** (automatic updates). Stack rows have
+On the **Stacks** page, each row has **Start / Restart / Stop** and, under Options, **ignore**, **must run** and **auto** (automatic updates). Stack rows have
 **Start / Restart / Stop stack** (databases first, apps after) and **ignore stack**.
 
 When something is wrong, a red **Restart all with problems** button appears in the status box at the top. It restarts
@@ -126,7 +137,7 @@ Actions that are hard to undo (Stop, Pause, the reboot switch, turning dry run o
 watchdog) ask "Are you sure?" first. To turn all of those pop-ups off, go to **Settings → General** and switch off
 **Ask "Are you sure?" before risky actions**, then press **Save**. Switch it back on at any time.
 
-**Recent events** at the bottom is the full history, and you can filter it by level, type or text.
+The **Events** page (left menu) is the full history, and you can filter it by level, type or text.
 
 ## 5. Error monitoring in every container
 
@@ -201,7 +212,7 @@ instead of retried forever.
 
 <img src="screenshots/settings-updates.png" alt="Automatic updates per container" width="800">
 
-**Per container**, under **Settings → Automatic updates per container**, or with the **auto** switch on each dashboard row:
+**Per container**, under **Settings → Image updates** (the per-container table), or with the **auto** switch on each row of the **Stacks** page:
 
 | Policy | What happens |
 |---|---|
@@ -270,7 +281,7 @@ A **container down** alert includes the container's **last log lines**, with sec
 straight away why it stopped.
 
 The same alert isn't repeated within 30 minutes. If the internet is down, alerts wait in a queue and are sent when it's
-back. An optional daily summary can be switched on under **Settings → Alerts**. To check your alert setup, press
+back. An optional daily summary can be switched on under **Settings → Alerts & connections**. To check your alert setup, press
 **Send test alert to all** on the Settings page.
 
 ## 9. Day-to-day control
@@ -300,7 +311,7 @@ what's new, and press **Install update**. The watchdog:
 Your settings, keys and history are kept, and the previous version is saved in `data\update\previous`. An install is
 refused while a repair or image update is running.
 
-**Restart watchdog** (under **Settings → About and updates**) restarts the watchdog in about 20 seconds. Your containers
+**Restart watchdog** (under **Settings → About & updates**) restarts the watchdog in about 20 seconds. Your containers
 keep running.
 
 ## 11. Safety guarantees
@@ -310,7 +321,7 @@ keep running.
 - **Logs before acting.** Every action is logged with its reason *before* it happens.
 - **Limits on every automatic action:** retry caps, cooldowns, and "giving up" alerts instead of loops.
 - **This PC only.** The dashboard listens only on this PC (`127.0.0.1`), rejects requests addressed to other names, and
-  blocks cross-site requests. For remote access, set a **Dashboard password** under **Settings → Alerts and connections**
+  blocks cross-site requests. For remote access, set a **Dashboard password** under **Settings → Alerts & connections**
   and put the dashboard behind your own HTTPS reverse proxy.
 - **Secrets stay secret.** Passwords and tokens are removed from log lines before they appear in an alert, an event or
   the dashboard's log viewer.
@@ -362,8 +373,8 @@ docker compose -f tools\test-stack\docker-compose.yml down
 |---|---|
 | The dashboard doesn't open | Wait a minute after start-up, then check `data\logs\supervisor.log` and `data\logs\watchdog.log`. |
 | Antivirus blocks `ContainerWatchdog.exe` | Allow it in your antivirus. Packaged apps like this one are sometimes flagged by habit. |
-| No alerts arrive | **Settings → Send test alert to all**. The result says which channel failed and why. |
-| "Portainer API key not set" | Add the token under **Settings → Alerts and connections** and press **Test token**. |
+| No alerts arrive | **Settings → Alerts & connections → Send test alert to all**. The result says which channel failed and why. |
+| "Portainer API key not set" | Add the token under **Settings → Alerts & connections** and press **Test token**. |
 | Updates are found but not applied | Check the container is *Automatic* and today is one of its days, and that **Updates: report only** is off. Or use **Update all images now**. |
 | A container keeps getting restarted | Tick **ignore**, or stop it from the dashboard. |
 | Too many error alerts from one app | Tick **ignore** for it, raise **Error burst** under **Settings → Log checks**, or switch a pattern off ([section 14](#14-advanced-custom-error-patterns-and-dependencies)). |
